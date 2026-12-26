@@ -1,0 +1,1654 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-Means Lab — ローカル実行 k-means法インタラクティブデモ（単一HTML版）</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      background: #F8FAFC;
+      color: #0F172A;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav a {
+      color: #475569;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 150ms ease;
+    }
+    nav a:hover { color: #0F172A; }
+    @media (max-width: 768px) {
+      nav { display: none; }
+      .header-inner { padding: 0 16px; }
+    }
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+    }
+    @media (max-width: 640px) {
+      main { padding: 16px 16px 48px; }
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #475569;
+    }
+    .meta-inline {
+      font-size: 12px;
+      color: #64748B;
+      white-space: nowrap;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .toolbar {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .segmented {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: #F1F5F9;
+      border-radius: 6px;
+    }
+    .segmented.grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .seg-btn:hover { color: #0F172A; }
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark { background: #0F172A; color: #FFFFFF; }
+    .btn-dark:hover:not(:disabled) { background: #1E293B; }
+    .btn-primary { background: #2563EB; color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: #1D4ED8; }
+    .btn-outline { background: #FFFFFF; color: #0F172A; border-color: #CBD5E1; }
+    .btn-outline:hover:not(:disabled) { background: #F8FAFC; }
+    .btn-subtle { background: #F8FAFC; color: #1E293B; border-color: #E2E8F0; font-size: 12px; padding: 7px 12px; }
+    .btn-subtle:hover:not(:disabled) { background: #F1F5F9; }
+    .btn-ghost {
+      background: transparent;
+      border: 0;
+      color: #475569;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #F1F5F9; color: #0F172A; }
+    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    @media (max-width: 640px) {
+      .canvas-wrap { height: 390px; }
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .coord-readout {
+      position: absolute;
+      right: 18px;
+      bottom: 34px;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .empty-hint {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .empty-hint.visible { display: flex; }
+    .empty-hint-box {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 14px 18px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .phase-title { font-size: 12px; font-weight: 600; color: #2563EB; }
+    .phase-desc { margin: 4px 0 0; font-size: 13px; color: #334155; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #F1F5F9;
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-label { font-size: 12px; color: #64748B; }
+    .kpi-value { margin-top: 4px; font-size: 20px; font-weight: 600; color: #0F172A; }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .slider-group { margin-top: 16px; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #0F172A;
+      cursor: pointer;
+    }
+    .ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #94A3B8;
+      padding: 0 2px;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .preset-btn {
+      text-align: left;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-btn:hover { background: #F8FAFC; color: #0F172A; }
+    .preset-btn.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th {
+      text-align: right;
+      font-weight: 500;
+      color: #64748B;
+      padding: 6px 4px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    td {
+      text-align: right;
+      padding: 6px 4px;
+      border-bottom: 1px solid #F1F5F9;
+      color: #334155;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    .section-divider {
+      margin-top: 48px;
+      padding-top: 40px;
+      border-top: 1px solid #E2E8F0;
+      scroll-margin-top: 72px;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+    @media (max-width: 1024px) {
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    .step-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .step-card.active {
+      border-color: #2563EB;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+    }
+    .formula {
+      margin: 10px 0 12px;
+      padding: 8px 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #1E293B;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .elbow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 24px;
+    }
+    @media (max-width: 900px) {
+      .elbow-grid { grid-template-columns: 1fr; }
+    }
+    .feedback-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .feedback-bar.visible { display: flex; }
+    footer {
+      border-top: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      padding: 18px 24px;
+      font-size: 12px;
+      color: #64748B;
+    }
+    .footer-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="#simulation" class="brand">K-Means Lab</a>
+      <nav aria-label="ナビゲーション">
+        <a href="#simulation">シミュレーション</a>
+        <a href="#step-guide">ステップ解説</a>
+        <a href="#elbow-analysis">エルボー法分析</a>
+      </nav>
+      <button type="button" id="btn-top-regen" class="btn btn-dark" style="font-size:12px;padding:7px 14px;">
+        データ再生成
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section id="simulation" style="scroll-margin-top:72px;">
+      <div class="section-head">
+        <div>
+          <h1>k-means法クラスタリング・シミュレーション</h1>
+          <p class="subtitle">単一HTMLオフライン実行版 · 点の追加・重心の直接ドラッグ・ステップ実行に対応</p>
+        </div>
+        <div class="meta-inline mono" id="header-meta">N = 0 · K = 4 · k-means++</div>
+      </div>
+
+      <div class="workspace">
+        <!-- Left Stage -->
+        <div class="col-stack">
+          <div class="toolbar">
+            <div class="segmented" role="group" aria-label="キャンバス操作ツール">
+              <button type="button" class="seg-btn active" data-tool="add">点を追加</button>
+              <button type="button" class="seg-btn" data-tool="move">重心を移動</button>
+              <button type="button" class="seg-btn" data-tool="erase">点を消去</button>
+            </div>
+            <div class="checks">
+              <label><input type="checkbox" id="chk-voronoi" checked />ボロノイ領域</label>
+              <label><input type="checkbox" id="chk-links" />割当ライン</label>
+              <label><input type="checkbox" id="chk-trails" checked />移動軌跡</label>
+              <label><input type="checkbox" id="chk-grid" checked />グリッド</label>
+            </div>
+            <div>
+              <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none;" />
+              <button type="button" id="btn-csv-import" class="btn-ghost">CSV読込</button>
+              <button type="button" id="btn-csv-export" class="btn-ghost">CSV出力</button>
+            </div>
+          </div>
+
+          <div class="feedback-bar" id="csv-feedback">
+            <span id="csv-feedback-text"></span>
+            <button type="button" id="csv-feedback-close" class="btn-ghost">閉じる</button>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="kmeans-canvas"></canvas>
+            <div class="empty-hint" id="empty-hint">
+              <div class="empty-hint-box">
+                <div style="font-size:13px;font-weight:600;color:#1E293B;">キャンバスをクリック・ドラッグして点を配置</div>
+                <div style="font-size:12px;color:#64748B;margin-top:4px;">または右パネルからプリセットデータを選択してください</div>
+              </div>
+            </div>
+            <div class="coord-readout mono" id="coord-readout">N = 0 · K = 4</div>
+          </div>
+
+          <div class="card">
+            <div class="phase-title" id="phase-label">ステップ 1 · 初期化完了</div>
+            <p class="phase-desc" id="phase-desc"></p>
+            <div class="kpi-grid">
+              <div>
+                <div class="kpi-label">反復回数</div>
+                <div class="kpi-value mono" id="kpi-iter">0</div>
+              </div>
+              <div>
+                <div class="kpi-label">誤差平方和（SSE）</div>
+                <div class="kpi-value mono" id="kpi-sse">—</div>
+              </div>
+              <div>
+                <div class="kpi-label">シルエット係数</div>
+                <div class="kpi-value mono" id="kpi-sil">—</div>
+              </div>
+              <div>
+                <div class="kpi-label">割当変更点数</div>
+                <div class="kpi-value mono" id="kpi-reassigned">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Control Deck -->
+        <aside class="col-stack">
+          <div class="card">
+            <div class="control-row">
+              <h3>実行コントロール</h3>
+              <button type="button" id="btn-reseed" class="btn-ghost">重心を再初期化</button>
+            </div>
+            <div class="btn-grid-2">
+              <button type="button" id="btn-step" class="btn btn-primary">次のステップ</button>
+              <button type="button" id="btn-play" class="btn btn-outline">自動再生</button>
+            </div>
+            <button type="button" id="btn-converge" class="btn btn-subtle" style="width:100%;margin-top:8px;">
+              収束まで一括実行
+            </button>
+            <div class="slider-group" style="padding-top:14px;border-top:1px solid #F1F5F9;">
+              <div class="slider-label">
+                <label for="slider-speed" style="color:#475569;font-weight:500;">自動再生の間隔</label>
+                <span class="mono" id="val-speed">480 ms / step</span>
+              </div>
+              <input type="range" id="slider-speed" min="150" max="1100" step="50" value="480" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>パラメータ設定</h3>
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="slider-k" style="font-weight:500;">クラスター数（K）</label>
+                <span class="mono" style="font-weight:600;" id="val-k">4 クラスター</span>
+              </div>
+              <input type="range" id="slider-k" min="2" max="8" step="1" value="4" />
+              <div class="ticks mono"><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="slider-n" style="font-weight:500;">生成データ点数（N）</label>
+                <span class="mono" style="font-weight:600;" id="val-n">180 点</span>
+              </div>
+              <input type="range" id="slider-n" min="30" max="350" step="10" value="180" />
+            </div>
+
+            <div class="slider-group">
+              <div style="font-size:12px;font-weight:500;margin-bottom:6px;">重心初期化アルゴリズム</div>
+              <div class="segmented grid-2">
+                <button type="button" class="seg-btn active" data-init="kmeans++">k-means++</button>
+                <button type="button" class="seg-btn" data-init="random">ランダム（Forgy）</button>
+              </div>
+            </div>
+
+            <div class="slider-group" style="padding-top:14px;border-top:1px solid #F1F5F9;">
+              <div style="font-size:12px;font-weight:500;">データセット分布</div>
+              <div class="preset-grid" id="preset-grid"></div>
+              <p id="preset-desc" style="margin:8px 0 0;font-size:12px;color:#64748B;"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="control-row" style="margin-bottom:8px;">
+              <h3>SSE 収束推移</h3>
+              <span class="mono" style="font-size:12px;color:#64748B;" id="sse-latest">未実行</span>
+            </div>
+            <div id="sse-chart-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="control-row" style="margin-bottom:8px;">
+              <h3>クラスター別統計</h3>
+              <span style="font-size:12px;color:#64748B;">重心座標と割当点数</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>点数</th>
+                  <th>重心 (x, y)</th>
+                  <th>群内SSE</th>
+                </tr>
+              </thead>
+              <tbody id="cluster-table-body" class="mono"></tbody>
+            </table>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="step-guide" class="section-divider">
+      <div style="max-width:680px;">
+        <div style="font-size:12px;color:#64748B;margin-bottom:6px;">反復最適化の仕組み · 現在のステップと連動</div>
+        <h2>k-means法の4ステップ</h2>
+        <p class="subtitle">「最も近い重心への割当」と「平均座標への重心移動」を交互に繰り返し、誤差平方和（SSE）を最小化します。</p>
+      </div>
+      <div class="steps-grid" id="steps-grid">
+        <div class="step-card" data-phases="idle,initialized">
+          <div class="mono" style="font-size:12px;font-weight:600;color:#64748B;">01</div>
+          <h3 style="margin-top:8px;">重心の初期化</h3>
+          <div class="formula mono">μ₁, μ₂, ..., μₖ ∈ ℝ²</div>
+          <p style="margin:0;font-size:12px;color:#475569;">K 個の初期重心を選びます。k-means++ では既存重心から遠い点ほど選ばれやすく、局所最適解を避けやすくなります。</p>
+        </div>
+        <div class="step-card" data-phases="assigned">
+          <div class="mono" style="font-size:12px;font-weight:600;color:#64748B;">02</div>
+          <h3 style="margin-top:8px;">割当ステップ（E-step）</h3>
+          <div class="formula mono">cᵢ = argminₖ ‖xᵢ − μₖ‖²</div>
+          <p style="margin:0;font-size:12px;color:#475569;">各データ点を最も近い重心へ割り当てます。空間の分割境界は重心間の垂直二等分線（ボロノイ図）になります。</p>
+        </div>
+        <div class="step-card" data-phases="updated">
+          <div class="mono" style="font-size:12px;font-weight:600;color:#64748B;">03</div>
+          <h3 style="margin-top:8px;">更新ステップ（M-step）</h3>
+          <div class="formula mono">μₖ = (1 / |Cₖ|) ∑ xᵢ</div>
+          <p style="margin:0;font-size:12px;color:#475569;">各クラスターに属する全点の平均座標へ重心を移動します。これにより SSE は単調減少します。</p>
+        </div>
+        <div class="step-card" data-phases="converged">
+          <div class="mono" style="font-size:12px;font-weight:600;color:#64748B;">04</div>
+          <h3 style="margin-top:8px;">収束判定</h3>
+          <div class="formula mono">maxₖ ‖μₖ⁽ᵗ⁾ − μₖ⁽ᵗ⁻¹⁾‖ &lt; ε</div>
+          <p style="margin:0;font-size:12px;color:#475569;">割当変化が0点になり、重心の移動量がしきい値未満になった時点で収束完了となります。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="elbow-analysis" class="section-divider">
+      <div class="section-head">
+        <div style="max-width:680px;">
+          <div style="font-size:12px;color:#64748B;margin-bottom:6px;">最適なクラスター数の探索 · ローカル一括計算</div>
+          <h2>エルボー法とシルエット係数の比較</h2>
+          <p class="subtitle">現在のデータに対して K = 1〜8 を実行し、SSE とシルエット係数を算出します。グラフ上の点やバーをクリックすると K を即座に適用できます。</p>
+        </div>
+        <button type="button" id="btn-elbow-recalc" class="btn btn-dark" style="font-size:12px;">現在のデータで再計算</button>
+      </div>
+      <div class="elbow-grid">
+        <div class="card">
+          <div class="control-row">
+            <div>
+              <h3>エルボー曲線（SSE vs. K）</h3>
+              <div style="font-size:12px;color:#64748B;">傾きが緩やかになる「肘」の位置が目安</div>
+            </div>
+            <div class="mono" style="font-size:12px;color:#475569;" id="elbow-suggested"></div>
+          </div>
+          <div id="elbow-sse-chart"></div>
+        </div>
+        <div class="card">
+          <div class="control-row">
+            <div>
+              <h3>シルエット係数（分離度）</h3>
+              <div style="font-size:12px;color:#64748B;">1.0 に近いほど内部が密で他群から分離</div>
+            </div>
+            <div class="mono" style="font-size:12px;color:#475569;" id="elbow-best-sil"></div>
+          </div>
+          <div id="elbow-sil-chart"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>K-Means Lab · 単一HTMLオフライン実行版</span>
+      <span>外部依存なし · ブラウザだけで完全ローカル動作します</span>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const INITIAL_BOOTSTRAP = {"k":4,"pointCount":180,"preset":"blobs","initMethod":"kmeans++","points":[{"id":1,"x":0.28633,"y":0.2385,"cluster":-1},{"id":2,"x":0.66836,"y":0.37319,"cluster":-1},{"id":3,"x":0.20894,"y":0.72372,"cluster":-1},{"id":4,"x":0.74465,"y":0.7769,"cluster":-1},{"id":5,"x":0.23594,"y":0.23867,"cluster":-1},{"id":6,"x":0.75298,"y":0.372,"cluster":-1},{"id":7,"x":0.32161,"y":0.80201,"cluster":-1},{"id":8,"x":0.69393,"y":0.66206,"cluster":-1},{"id":9,"x":0.31573,"y":0.2474,"cluster":-1},{"id":10,"x":0.83061,"y":0.26955,"cluster":-1},{"id":11,"x":0.44036,"y":0.722,"cluster":-1},{"id":12,"x":0.75777,"y":0.76021,"cluster":-1},{"id":13,"x":0.24013,"y":0.33812,"cluster":-1},{"id":14,"x":0.69607,"y":0.33483,"cluster":-1},{"id":15,"x":0.40142,"y":0.89554,"cluster":-1},{"id":16,"x":0.64599,"y":0.79029,"cluster":-1},{"id":17,"x":0.20886,"y":0.31921,"cluster":-1},{"id":18,"x":0.73415,"y":0.37451,"cluster":-1},{"id":19,"x":0.36709,"y":0.94536,"cluster":-1},{"id":20,"x":0.69486,"y":0.73542,"cluster":-1},{"id":21,"x":0.36026,"y":0.24368,"cluster":-1},{"id":22,"x":0.65121,"y":0.3466,"cluster":-1},{"id":23,"x":0.28684,"y":0.72346,"cluster":-1},{"id":24,"x":0.63412,"y":0.5885,"cluster":-1},{"id":25,"x":0.25575,"y":0.24945,"cluster":-1},{"id":26,"x":0.73427,"y":0.34165,"cluster":-1},{"id":27,"x":0.35445,"y":0.85067,"cluster":-1},{"id":28,"x":0.7196,"y":0.68116,"cluster":-1},{"id":29,"x":0.17678,"y":0.23851,"cluster":-1},{"id":30,"x":0.68,"y":0.23275,"cluster":-1},{"id":31,"x":0.28496,"y":0.70581,"cluster":-1},{"id":32,"x":0.60665,"y":0.77836,"cluster":-1},{"id":33,"x":0.413,"y":0.29012,"cluster":-1},{"id":34,"x":0.72553,"y":0.2802,"cluster":-1},{"id":35,"x":0.23536,"y":0.79603,"cluster":-1},{"id":36,"x":0.73024,"y":0.76874,"cluster":-1},{"id":37,"x":0.239,"y":0.31182,"cluster":-1},{"id":38,"x":0.7468,"y":0.27714,"cluster":-1},{"id":39,"x":0.44643,"y":0.67804,"cluster":-1},{"id":40,"x":0.74579,"y":0.63883,"cluster":-1},{"id":41,"x":0.29387,"y":0.33626,"cluster":-1},{"id":42,"x":0.7294,"y":0.24311,"cluster":-1},{"id":43,"x":0.21806,"y":0.661,"cluster":-1},{"id":44,"x":0.83153,"y":0.77541,"cluster":-1},{"id":45,"x":0.40727,"y":0.34711,"cluster":-1},{"id":46,"x":0.69047,"y":0.36784,"cluster":-1},{"id":47,"x":0.32472,"y":0.80509,"cluster":-1},{"id":48,"x":0.68547,"y":0.79036,"cluster":-1},{"id":49,"x":0.26182,"y":0.34044,"cluster":-1},{"id":50,"x":0.90453,"y":0.28531,"cluster":-1},{"id":51,"x":0.44345,"y":0.63899,"cluster":-1},{"id":52,"x":0.83038,"y":0.59177,"cluster":-1},{"id":53,"x":0.28343,"y":0.24196,"cluster":-1},{"id":54,"x":0.80218,"y":0.26744,"cluster":-1},{"id":55,"x":0.26831,"y":0.79638,"cluster":-1},{"id":56,"x":0.83071,"y":0.64932,"cluster":-1},{"id":57,"x":0.36249,"y":0.32311,"cluster":-1},{"id":58,"x":0.8655,"y":0.32778,"cluster":-1},{"id":59,"x":0.33903,"y":0.70161,"cluster":-1},{"id":60,"x":0.67307,"y":0.81228,"cluster":-1},{"id":61,"x":0.31032,"y":0.33839,"cluster":-1},{"id":62,"x":0.78636,"y":0.21829,"cluster":-1},{"id":63,"x":0.29611,"y":0.73164,"cluster":-1},{"id":64,"x":0.68178,"y":0.66808,"cluster":-1},{"id":65,"x":0.30348,"y":0.4192,"cluster":-1},{"id":66,"x":0.69922,"y":0.18744,"cluster":-1},{"id":67,"x":0.23511,"y":0.78317,"cluster":-1},{"id":68,"x":0.683,"y":0.69207,"cluster":-1},{"id":69,"x":0.30668,"y":0.31492,"cluster":-1},{"id":70,"x":0.68617,"y":0.31455,"cluster":-1},{"id":71,"x":0.37685,"y":0.69392,"cluster":-1},{"id":72,"x":0.71666,"y":0.69091,"cluster":-1},{"id":73,"x":0.32449,"y":0.22936,"cluster":-1},{"id":74,"x":0.73705,"y":0.44057,"cluster":-1},{"id":75,"x":0.31107,"y":0.8866,"cluster":-1},{"id":76,"x":0.74413,"y":0.63346,"cluster":-1},{"id":77,"x":0.36558,"y":0.29919,"cluster":-1},{"id":78,"x":0.79991,"y":0.24497,"cluster":-1},{"id":79,"x":0.35333,"y":0.66578,"cluster":-1},{"id":80,"x":0.71239,"y":0.7356,"cluster":-1},{"id":81,"x":0.19389,"y":0.36679,"cluster":-1},{"id":82,"x":0.87351,"y":0.18405,"cluster":-1},{"id":83,"x":0.29549,"y":0.76533,"cluster":-1},{"id":84,"x":0.70552,"y":0.7574,"cluster":-1},{"id":85,"x":0.40497,"y":0.34632,"cluster":-1},{"id":86,"x":0.79076,"y":0.20688,"cluster":-1},{"id":87,"x":0.29107,"y":0.70521,"cluster":-1},{"id":88,"x":0.77706,"y":0.80836,"cluster":-1},{"id":89,"x":0.30178,"y":0.23105,"cluster":-1},{"id":90,"x":0.7847,"y":0.33605,"cluster":-1},{"id":91,"x":0.31315,"y":0.83889,"cluster":-1},{"id":92,"x":0.6935,"y":0.78901,"cluster":-1},{"id":93,"x":0.30847,"y":0.4123,"cluster":-1},{"id":94,"x":0.66724,"y":0.39321,"cluster":-1},{"id":95,"x":0.33003,"y":0.70049,"cluster":-1},{"id":96,"x":0.59892,"y":0.72257,"cluster":-1},{"id":97,"x":0.27498,"y":0.40775,"cluster":-1},{"id":98,"x":0.75357,"y":0.231,"cluster":-1},{"id":99,"x":0.43147,"y":0.81795,"cluster":-1},{"id":100,"x":0.68586,"y":0.85198,"cluster":-1},{"id":101,"x":0.35364,"y":0.23603,"cluster":-1},{"id":102,"x":0.76896,"y":0.30846,"cluster":-1},{"id":103,"x":0.33798,"y":0.82888,"cluster":-1},{"id":104,"x":0.71607,"y":0.68238,"cluster":-1},{"id":105,"x":0.26454,"y":0.28192,"cluster":-1},{"id":106,"x":0.79126,"y":0.15633,"cluster":-1},{"id":107,"x":0.22948,"y":0.62157,"cluster":-1},{"id":108,"x":0.73922,"y":0.59259,"cluster":-1},{"id":109,"x":0.26389,"y":0.28331,"cluster":-1},{"id":110,"x":0.78693,"y":0.27572,"cluster":-1},{"id":111,"x":0.34308,"y":0.73607,"cluster":-1},{"id":112,"x":0.73322,"y":0.75606,"cluster":-1},{"id":113,"x":0.25799,"y":0.22754,"cluster":-1},{"id":114,"x":0.5844,"y":0.34767,"cluster":-1},{"id":115,"x":0.46055,"y":0.76812,"cluster":-1},{"id":116,"x":0.80045,"y":0.75433,"cluster":-1},{"id":117,"x":0.24232,"y":0.30302,"cluster":-1},{"id":118,"x":0.85707,"y":0.34291,"cluster":-1},{"id":119,"x":0.19946,"y":0.77702,"cluster":-1},{"id":120,"x":0.7873,"y":0.69364,"cluster":-1},{"id":121,"x":0.19298,"y":0.20807,"cluster":-1},{"id":122,"x":0.78495,"y":0.22531,"cluster":-1},{"id":123,"x":0.36541,"y":0.8016,"cluster":-1},{"id":124,"x":0.78628,"y":0.77479,"cluster":-1},{"id":125,"x":0.27461,"y":0.23888,"cluster":-1},{"id":126,"x":0.64559,"y":0.27645,"cluster":-1},{"id":127,"x":0.37916,"y":0.79639,"cluster":-1},{"id":128,"x":0.72471,"y":0.71014,"cluster":-1},{"id":129,"x":0.278,"y":0.23028,"cluster":-1},{"id":130,"x":0.84681,"y":0.14554,"cluster":-1},{"id":131,"x":0.27722,"y":0.80375,"cluster":-1},{"id":132,"x":0.70394,"y":0.66945,"cluster":-1},{"id":133,"x":0.25101,"y":0.17949,"cluster":-1},{"id":134,"x":0.74315,"y":0.23821,"cluster":-1},{"id":135,"x":0.09621,"y":0.72301,"cluster":-1},{"id":136,"x":0.67807,"y":0.71425,"cluster":-1},{"id":137,"x":0.24755,"y":0.21491,"cluster":-1},{"id":138,"x":0.72899,"y":0.414,"cluster":-1},{"id":139,"x":0.33652,"y":0.79939,"cluster":-1},{"id":140,"x":0.72055,"y":0.68573,"cluster":-1},{"id":141,"x":0.39547,"y":0.19697,"cluster":-1},{"id":142,"x":0.76282,"y":0.32892,"cluster":-1},{"id":143,"x":0.28837,"y":0.77607,"cluster":-1},{"id":144,"x":0.84596,"y":0.72691,"cluster":-1},{"id":145,"x":0.31649,"y":0.34343,"cluster":-1},{"id":146,"x":0.88677,"y":0.41009,"cluster":-1},{"id":147,"x":0.27638,"y":0.84911,"cluster":-1},{"id":148,"x":0.76094,"y":0.77858,"cluster":-1},{"id":149,"x":0.36103,"y":0.27316,"cluster":-1},{"id":150,"x":0.7856,"y":0.23885,"cluster":-1},{"id":151,"x":0.31809,"y":0.81586,"cluster":-1},{"id":152,"x":0.77189,"y":0.613,"cluster":-1},{"id":153,"x":0.37883,"y":0.19798,"cluster":-1},{"id":154,"x":0.68346,"y":0.2275,"cluster":-1},{"id":155,"x":0.2408,"y":0.86339,"cluster":-1},{"id":156,"x":0.66274,"y":0.59303,"cluster":-1},{"id":157,"x":0.27039,"y":0.30434,"cluster":-1},{"id":158,"x":0.83266,"y":0.2224,"cluster":-1},{"id":159,"x":0.28723,"y":0.7892,"cluster":-1},{"id":160,"x":0.61312,"y":0.79617,"cluster":-1},{"id":161,"x":0.30212,"y":0.28215,"cluster":-1},{"id":162,"x":0.70333,"y":0.20359,"cluster":-1},{"id":163,"x":0.40787,"y":0.78583,"cluster":-1},{"id":164,"x":0.82438,"y":0.76503,"cluster":-1},{"id":165,"x":0.37343,"y":0.21199,"cluster":-1},{"id":166,"x":0.71004,"y":0.28035,"cluster":-1},{"id":167,"x":0.35667,"y":0.8326,"cluster":-1},{"id":168,"x":0.73237,"y":0.64523,"cluster":-1},{"id":169,"x":0.27938,"y":0.31272,"cluster":-1},{"id":170,"x":0.84499,"y":0.36304,"cluster":-1},{"id":171,"x":0.36657,"y":0.82088,"cluster":-1},{"id":172,"x":0.68269,"y":0.80015,"cluster":-1},{"id":173,"x":0.13091,"y":0.27354,"cluster":-1},{"id":174,"x":0.82666,"y":0.22336,"cluster":-1},{"id":175,"x":0.21593,"y":0.7547,"cluster":-1},{"id":176,"x":0.76058,"y":0.72748,"cluster":-1},{"id":177,"x":0.28938,"y":0.45991,"cluster":-1},{"id":178,"x":0.841,"y":0.18924,"cluster":-1},{"id":179,"x":0.40588,"y":0.75577,"cluster":-1},{"id":180,"x":0.62993,"y":0.84026,"cluster":-1}]};
+
+    const PALETTE = [
+      { label: 'C1', hex: '#2563EB', fill: 'rgba(37, 99, 235, 0.085)', line: 'rgba(37, 99, 235, 0.28)' },
+      { label: 'C2', hex: '#EA580C', fill: 'rgba(234, 88, 12, 0.085)', line: 'rgba(234, 88, 12, 0.28)' },
+      { label: 'C3', hex: '#059669', fill: 'rgba(5, 150, 105, 0.085)', line: 'rgba(5, 150, 105, 0.28)' },
+      { label: 'C4', hex: '#7C3AED', fill: 'rgba(124, 58, 237, 0.085)', line: 'rgba(124, 58, 237, 0.28)' },
+      { label: 'C5', hex: '#DB2777', fill: 'rgba(219, 39, 119, 0.085)', line: 'rgba(219, 39, 119, 0.28)' },
+      { label: 'C6', hex: '#0891B2', fill: 'rgba(8, 145, 178, 0.085)', line: 'rgba(8, 145, 178, 0.28)' },
+      { label: 'C7', hex: '#CA8A04', fill: 'rgba(202, 138, 4, 0.085)', line: 'rgba(202, 138, 4, 0.28)' },
+      { label: 'C8', hex: '#475569', fill: 'rgba(71, 85, 105, 0.085)', line: 'rgba(71, 85, 105, 0.28)' },
+    ];
+
+    const PRESETS = [
+      { id: 'blobs', label: '塊（ガウス）', desc: '4つの明確な塊。k-means法が最も得意とする構造' },
+      { id: 'anisotropic', label: '密度・広がり差', desc: '楕円形や密度の異なる3群。境界の偏りを観察' },
+      { id: 'moons', label: '三日月（2群）', desc: '非線形な三日月形。直線境界（ボロノイ）の限界を確認' },
+      { id: 'rings', label: '同心円', desc: '内外の二重リング。距離ベースの分割の弱点を体験' },
+      { id: 'uniform', label: '一様ランダム', desc: '自然な塊がない分布。ボロノイ分割の挙動を確認' },
+      { id: 'empty', label: '空キャンバス', desc: 'クリックやドラッグで自由に点を配置して実験' },
+    ];
+
+    const PHASE_COPY = {
+      idle: { label: '待機中', desc: 'データ点を配置するか「次のステップ」で重心を初期化してください。' },
+      initialized: { label: 'ステップ 1 · 初期化完了', desc: '初期重心が配置されました。「次のステップ」を押すと各点が最も近い重心に割り当てられます。' },
+      assigned: { label: 'ステップ 2 · 割当完了（E-step）', desc: '各点が最も近い重心に割り当てられました。次のステップで平均座標へ重心を移動します。' },
+      updated: { label: 'ステップ 3 · 重心更新（M-step）', desc: '重心が各クラスターの平均位置へ移動しました。次のステップで新しい重心に対して再度割当を行います。' },
+      converged: { label: 'ステップ 4 · 収束完了', desc: 'すべての割当が安定し、重心の移動量がしきい値未満になりました。局所最適解に到達しています。' },
+    };
+
+    const PAD = { left: 40, right: 16, top: 16, bottom: 30 };
+
+    // State
+    let state = {
+      preset: INITIAL_BOOTSTRAP.preset || 'blobs',
+      k: INITIAL_BOOTSTRAP.k || 4,
+      pointCount: INITIAL_BOOTSTRAP.pointCount || 180,
+      initMethod: INITIAL_BOOTSTRAP.initMethod || 'kmeans++',
+      speedMs: 480,
+      tool: 'add',
+      showVoronoi: true,
+      showLinks: false,
+      showTrails: true,
+      showGrid: true,
+      points: [],
+      centroids: [],
+      phase: 'initialized',
+      iteration: 0,
+      reassigned: 0,
+      maxShift: 0,
+      sse: null,
+      history: [],
+      isPlaying: false,
+      playTimer: null,
+      nextId: 1000,
+      elbowResults: [],
+      suggestedK: null,
+    };
+
+    let hoverCoord = null;
+    let hoveredCentroidId = null;
+    let draggingCentroidId = null;
+    let isPointerDown = false;
+    let lastSpray = null;
+    let displayCentroids = [];
+    let anim = { active: false, start: 0, duration: 220, from: [], to: [] };
+
+    // Math utilities
+    function clamp01(v, m = 0.03) { return Math.max(m, Math.min(1 - m, v)); }
+    function gauss() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+    function sqDist(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+
+    function generateDataset(preset, count) {
+      if (preset === 'empty') return [];
+      const pts = [];
+      let id = 1;
+      if (preset === 'blobs') {
+        const cs = [
+          { x: 0.26 + (Math.random() - 0.5) * 0.07, y: 0.28 + (Math.random() - 0.5) * 0.07, sx: 0.068, sy: 0.068 },
+          { x: 0.74 + (Math.random() - 0.5) * 0.07, y: 0.26 + (Math.random() - 0.5) * 0.07, sx: 0.072, sy: 0.065 },
+          { x: 0.28 + (Math.random() - 0.5) * 0.07, y: 0.74 + (Math.random() - 0.5) * 0.07, sx: 0.065, sy: 0.072 },
+          { x: 0.72 + (Math.random() - 0.5) * 0.07, y: 0.72 + (Math.random() - 0.5) * 0.07, sx: 0.075, sy: 0.068 },
+        ];
+        for (let i = 0; i < count; i++) {
+          const c = cs[i % cs.length];
+          pts.push({ id: id++, x: clamp01(c.x + gauss() * c.sx), y: clamp01(c.y + gauss() * c.sy), cluster: -1 });
+        }
+      } else if (preset === 'anisotropic') {
+        const n1 = Math.floor(count * 0.35), n2 = Math.floor(count * 0.4), n3 = count - n1 - n2;
+        for (let i = 0; i < n1; i++) pts.push({ id: id++, x: clamp01(0.22 + gauss() * 0.04), y: clamp01(0.3 + gauss() * 0.04), cluster: -1 });
+        for (let i = 0; i < n2; i++) {
+          const u = gauss() * 0.14, v = gauss() * 0.025, a = -Math.PI / 5;
+          pts.push({ id: id++, x: clamp01(0.56 + u * Math.cos(a) - v * Math.sin(a)), y: clamp01(0.66 + u * Math.sin(a) + v * Math.cos(a)), cluster: -1 });
+        }
+        for (let i = 0; i < n3; i++) pts.push({ id: id++, x: clamp01(0.76 + gauss() * 0.095), y: clamp01(0.28 + gauss() * 0.095), cluster: -1 });
+      } else if (preset === 'moons') {
+        const half = Math.floor(count / 2);
+        for (let i = 0; i < half; i++) {
+          const t = Math.random() * Math.PI;
+          pts.push({ id: id++, x: clamp01(0.38 + Math.cos(t) * 0.24 + gauss() * 0.028), y: clamp01(0.56 - Math.sin(t) * 0.24 + gauss() * 0.028), cluster: -1 });
+        }
+        for (let i = half; i < count; i++) {
+          const t = Math.random() * Math.PI;
+          pts.push({ id: id++, x: clamp01(0.62 - Math.cos(t) * 0.24 + gauss() * 0.028), y: clamp01(0.44 + Math.sin(t) * 0.24 + gauss() * 0.028), cluster: -1 });
+        }
+      } else if (preset === 'rings') {
+        const n1 = Math.floor(count * 0.38);
+        for (let i = 0; i < n1; i++) {
+          const a = Math.random() * Math.PI * 2, r = 0.13 + gauss() * 0.022;
+          pts.push({ id: id++, x: clamp01(0.5 + Math.cos(a) * r), y: clamp01(0.5 + Math.sin(a) * r), cluster: -1 });
+        }
+        for (let i = n1; i < count; i++) {
+          const a = Math.random() * Math.PI * 2, r = 0.34 + gauss() * 0.026;
+          pts.push({ id: id++, x: clamp01(0.5 + Math.cos(a) * r), y: clamp01(0.5 + Math.sin(a) * r), cluster: -1 });
+        }
+      } else {
+        for (let i = 0; i < count; i++) pts.push({ id: id++, x: 0.06 + Math.random() * 0.88, y: 0.06 + Math.random() * 0.88, cluster: -1 });
+      }
+      return pts;
+    }
+
+    function initCentroids(points, k, method) {
+      const cs = [];
+      if (points.length === 0) {
+        for (let i = 0; i < k; i++) {
+          const a = (i / k) * Math.PI * 2 - Math.PI / 2;
+          const x = clamp01(0.5 + Math.cos(a) * 0.24), y = clamp01(0.5 + Math.sin(a) * 0.24);
+          cs.push({ id: i, x, y, history: [{ x, y }] });
+        }
+        return cs;
+      }
+      const effK = Math.min(k, Math.max(1, points.length));
+      if (method === 'random') {
+        const used = new Set();
+        while (used.size < effK) used.add(Math.floor(Math.random() * points.length));
+        let idx = 0;
+        for (const pi of used) {
+          const p = points[pi];
+          cs.push({ id: idx++, x: p.x, y: p.y, history: [{ x: p.x, y: p.y }] });
+        }
+      } else {
+        const chosen = new Set();
+        const firstIdx = Math.floor(Math.random() * points.length);
+        chosen.add(firstIdx);
+        cs.push({ id: 0, x: points[firstIdx].x, y: points[firstIdx].y, history: [{ x: points[firstIdx].x, y: points[firstIdx].y }] });
+        while (cs.length < effK) {
+          const dists = new Float64Array(points.length);
+          let sum = 0;
+          for (let i = 0; i < points.length; i++) {
+            if (chosen.has(i)) continue;
+            let best = Infinity;
+            for (const c of cs) { const d = sqDist(points[i].x, points[i].y, c.x, c.y); if (d < best) best = d; }
+            dists[i] = best; sum += best;
+          }
+          let pick = -1;
+          if (sum <= 1e-12) {
+            for (let i = 0; i < points.length; i++) if (!chosen.has(i)) { pick = i; break; }
+          } else {
+            let r = Math.random() * sum;
+            for (let i = 0; i < points.length; i++) { r -= dists[i]; if (r <= 0 && !chosen.has(i)) { pick = i; break; } }
+            if (pick === -1) for (let i = points.length - 1; i >= 0; i--) if (!chosen.has(i)) { pick = i; break; }
+          }
+          if (pick === -1) break;
+          chosen.add(pick);
+          const p = points[pick];
+          cs.push({ id: cs.length, x: p.x, y: p.y, history: [{ x: p.x, y: p.y }] });
+        }
+      }
+      while (cs.length < k) {
+        const x = 0.15 + Math.random() * 0.7, y = 0.15 + Math.random() * 0.7;
+        cs.push({ id: cs.length, x, y, history: [{ x, y }] });
+      }
+      return cs;
+    }
+
+    function assignPoints(points, centroids) {
+      let reassigned = 0, sse = 0;
+      const next = points.map((p) => {
+        let bestC = 0, bestD = Infinity;
+        for (let i = 0; i < centroids.length; i++) {
+          const d = sqDist(p.x, p.y, centroids[i].x, centroids[i].y);
+          if (d < bestD) { bestD = d; bestC = i; }
+        }
+        if (p.cluster !== bestC) reassigned++;
+        sse += bestD;
+        return { ...p, cluster: bestC };
+      });
+      return { points: next, reassigned, sse };
+    }
+
+    function updateCentroids(points, centroids) {
+      const sx = new Float64Array(centroids.length), sy = new Float64Array(centroids.length), cnt = new Int32Array(centroids.length);
+      for (const p of points) if (p.cluster >= 0 && p.cluster < centroids.length) { sx[p.cluster] += p.x; sy[p.cluster] += p.y; cnt[p.cluster]++; }
+      let maxShift = 0;
+      const next = centroids.map((c, i) => {
+        if (cnt[i] === 0) return c;
+        const nx = sx[i] / cnt[i], ny = sy[i] / cnt[i];
+        const s = Math.hypot(nx - c.x, ny - c.y);
+        if (s > maxShift) maxShift = s;
+        return { ...c, x: nx, y: ny, history: [...c.history, { x: nx, y: ny }] };
+      });
+      let sse = 0;
+      for (const p of points) if (p.cluster >= 0 && p.cluster < next.length) sse += sqDist(p.x, p.y, next[p.cluster].x, next[p.cluster].y);
+      return { centroids: next, maxShift, sse };
+    }
+
+    function computeSilhouette(points, k) {
+      if (k < 2 || points.length < 3) return null;
+      const counts = new Int32Array(k);
+      for (const p of points) if (p.cluster >= 0 && p.cluster < k) counts[p.cluster]++;
+      let nonEmpty = 0; for (let i = 0; i < k; i++) if (counts[i] > 0) nonEmpty++;
+      if (nonEmpty < 2) return null;
+      const sample = points.length > 360 ? points.filter((_, i) => i % Math.ceil(points.length / 360) === 0) : points;
+      let total = 0, valid = 0;
+      for (let i = 0; i < sample.length; i++) {
+        const pi = sample[i];
+        if (pi.cluster < 0) continue;
+        const sums = new Float64Array(k), mc = new Int32Array(k);
+        for (let j = 0; j < sample.length; j++) {
+          if (i === j) continue;
+          const pj = sample[j];
+          if (pj.cluster < 0) continue;
+          sums[pj.cluster] += Math.hypot(pi.x - pj.x, pi.y - pj.y);
+          mc[pj.cluster]++;
+        }
+        const own = mc[pi.cluster];
+        if (own === 0) { valid++; continue; }
+        const a = sums[pi.cluster] / own;
+        let b = Infinity;
+        for (let c = 0; c < k; c++) if (c !== pi.cluster && mc[c] > 0) b = Math.min(b, sums[c] / mc[c]);
+        if (!Number.isFinite(b)) continue;
+        const denom = Math.max(a, b);
+        total += denom > 1e-12 ? (b - a) / denom : 0;
+        valid++;
+      }
+      return valid > 0 ? total / valid : null;
+    }
+
+    function computeVoronoi(centroids) {
+      const square = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+      return centroids.map((ci, i) => {
+        let poly = square;
+        for (let j = 0; j < centroids.length; j++) {
+          if (i === j || poly.length === 0) continue;
+          const cj = centroids[j];
+          const dx = cj.x - ci.x, dy = cj.y - ci.y;
+          if (dx * dx + dy * dy < 1e-12) continue;
+          const mx = (ci.x + cj.x) * 0.5, my = (ci.y + cj.y) * 0.5;
+          const inside = (p) => (p.x - mx) * dx + (p.y - my) * dy <= 1e-9;
+          const next = [];
+          for (let e = 0; e < poly.length; e++) {
+            const curr = poly[e], prev = poly[(e + poly.length - 1) % poly.length];
+            const cIn = inside(curr), pIn = inside(prev);
+            if (cIn !== pIn) {
+              const pv = (prev.x - mx) * dx + (prev.y - my) * dy;
+              const cv = (curr.x - mx) * dx + (curr.y - my) * dy;
+              const t = pv / (pv - cv);
+              next.push({ x: prev.x + t * (curr.x - prev.x), y: prev.y + t * (curr.y - prev.y) });
+            }
+            if (cIn) next.push(curr);
+          }
+          poly = next;
+        }
+        return poly;
+      });
+    }
+
+    function runElbow(points) {
+      if (points.length < 3) return { results: [], suggestedK: null };
+      const limit = Math.min(8, points.length);
+      const results = [];
+      for (let k = 1; k <= limit; k++) {
+        let bestSse = Infinity, bestPts = points;
+        const trials = k === 1 ? 1 : 5;
+        for (let t = 0; t < trials; t++) {
+          let cs = initCentroids(points, k, 'kmeans++');
+          let pts = points.map((p) => ({ ...p, cluster: -1 }));
+          let sse = Infinity;
+          for (let it = 0; it < 50; it++) {
+            const a = assignPoints(pts, cs); pts = a.points;
+            const u = updateCentroids(pts, cs); cs = u.centroids; sse = u.sse;
+            if (a.reassigned === 0 && u.maxShift < 1e-4) break;
+          }
+          if (sse < bestSse) { bestSse = sse; bestPts = pts; }
+        }
+        results.push({ k, sse: bestSse, silhouette: k >= 2 ? computeSilhouette(bestPts, k) : null });
+      }
+      let suggestedK = null;
+      if (results.length >= 3) {
+        const first = results[0], last = results[results.length - 1];
+        const ks = last.k - first.k || 1, ss = first.sse - last.sse || 1;
+        let bestD = -1;
+        for (let i = 1; i < results.length - 1; i++) {
+          const nx = (results[i].k - first.k) / ks, ny = (results[i].sse - last.sse) / ss;
+          const d = Math.abs(nx + ny - 1) / Math.SQRT2;
+          if (d > bestD) { bestD = d; suggestedK = results[i].k; }
+        }
+      }
+      return { results, suggestedK };
+    }
+
+    // Canvas Rendering
+    const canvas = document.getElementById('kmeans-canvas');
+    const wrap = document.getElementById('canvas-wrap');
+    const ctx = canvas.getContext('2d');
+    let canvasSize = { w: 760, h: 520 };
+
+    function plotRect() {
+      return { w: Math.max(10, canvasSize.w - PAD.left - PAD.right), h: Math.max(10, canvasSize.h - PAD.top - PAD.bottom) };
+    }
+    function toX(x) { return PAD.left + x * plotRect().w; }
+    function toY(y) { return PAD.top + (1 - y) * plotRect().h; }
+
+    function triggerCentroidAnim(prevPos, nextCentroids) {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (draggingCentroidId !== null || reduced || prevPos.length !== nextCentroids.length) {
+        displayCentroids = nextCentroids.map((c) => ({ x: c.x, y: c.y }));
+        anim.active = false;
+        drawCanvas(performance.now());
+        return;
+      }
+      anim = {
+        active: true,
+        start: performance.now(),
+        duration: 220,
+        from: prevPos.map((p) => ({ x: p.x, y: p.y })),
+        to: nextCentroids.map((c) => ({ x: c.x, y: c.y })),
+      };
+      requestAnimationFrame(drawCanvas);
+    }
+
+    function drawCanvas(now) {
+      let vis = displayCentroids;
+      if (anim.active) {
+        const raw = Math.min(1, (now - anim.start) / anim.duration);
+        const t = 1 - Math.pow(1 - raw, 3);
+        vis = anim.to.map((tg, i) => {
+          const st = anim.from[i] || tg;
+          return { x: st.x + (tg.x - st.x) * t, y: st.y + (tg.y - st.y) * t };
+        });
+        displayCentroids = vis;
+        if (raw >= 1) anim.active = false;
+      } else if (vis.length !== state.centroids.length) {
+        vis = state.centroids.map((c) => ({ x: c.x, y: c.y }));
+        displayCentroids = vis;
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      const rw = Math.round(canvasSize.w * dpr), rh = Math.round(canvasSize.h * dpr);
+      if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
+
+      const { w: pw, h: ph } = plotRect();
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvasSize.w, canvasSize.h);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(PAD.left, PAD.top, pw, ph);
+      ctx.clip();
+      ctx.fillStyle = '#FAFBFD';
+      ctx.fillRect(PAD.left, PAD.top, pw, ph);
+
+      if (state.showVoronoi && vis.length > 0) {
+        const polys = computeVoronoi(vis);
+        polys.forEach((poly, i) => {
+          if (poly.length < 3) return;
+          ctx.beginPath();
+          poly.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt.x), toY(pt.y)) : ctx.lineTo(toX(pt.x), toY(pt.y)));
+          ctx.closePath();
+          ctx.fillStyle = PALETTE[i % PALETTE.length].fill;
+          ctx.fill();
+        });
+        ctx.save();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        polys.forEach((poly) => {
+          if (poly.length < 3) return;
+          ctx.beginPath();
+          poly.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt.x), toY(pt.y)) : ctx.lineTo(toX(pt.x), toY(pt.y)));
+          ctx.closePath();
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      if (state.showGrid) {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 5; i++) {
+          const v = i * 0.2;
+          const gx = Math.round(toX(v)) + 0.5, gy = Math.round(toY(v)) + 0.5;
+          ctx.beginPath(); ctx.moveTo(gx, PAD.top); ctx.lineTo(gx, PAD.top + ph); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(PAD.left, gy); ctx.lineTo(PAD.left + pw, gy); ctx.stroke();
+        }
+      }
+
+      if (state.showLinks && vis.length > 0) {
+        ctx.lineWidth = 1;
+        for (const p of state.points) {
+          if (p.cluster < 0 || p.cluster >= vis.length) continue;
+          const c = vis[p.cluster];
+          ctx.strokeStyle = PALETTE[p.cluster % PALETTE.length].line;
+          ctx.beginPath(); ctx.moveTo(toX(p.x), toY(p.y)); ctx.lineTo(toX(c.x), toY(c.y)); ctx.stroke();
+        }
+      }
+
+      for (const p of state.points) {
+        ctx.beginPath();
+        ctx.arc(toX(p.x), toY(p.y), 4.4, 0, Math.PI * 2);
+        ctx.fillStyle = p.cluster >= 0 ? PALETTE[p.cluster % PALETTE.length].hex : '#64748B';
+        ctx.fill();
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+      }
+
+      if (state.showTrails) {
+        state.centroids.forEach((c, i) => {
+          if (c.history.length < 2) return;
+          const st = PALETTE[i % PALETTE.length];
+          const cur = vis[i] || c;
+          ctx.save();
+          ctx.strokeStyle = st.hex; ctx.lineWidth = 1.75; ctx.setLineDash([3, 3]); ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          c.history.forEach((h, hi) => {
+            const last = hi === c.history.length - 1;
+            const hx = toX(last ? cur.x : h.x), hy = toY(last ? cur.y : h.y);
+            hi === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          c.history.slice(0, -1).forEach((h, hi) => {
+            ctx.beginPath(); ctx.arc(toX(h.x), toY(h.y), hi === 0 ? 3.2 : 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = st.hex; ctx.lineWidth = 1.5; ctx.stroke();
+          });
+          ctx.restore();
+        });
+      }
+
+      state.centroids.forEach((c, i) => {
+        const pos = vis[i] || c;
+        const cx = toX(pos.x), cy = toY(pos.y);
+        const st = PALETTE[i % PALETTE.length];
+        const active = draggingCentroidId === c.id || hoveredCentroidId === c.id;
+        const r = active ? 13 : 11;
+        ctx.save();
+        if (active) {
+          ctx.beginPath(); ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+          ctx.fillStyle = st.fill; ctx.fill(); ctx.strokeStyle = st.hex; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+        ctx.closePath();
+        ctx.fillStyle = st.hex; ctx.fill();
+        ctx.shadowColor = 'transparent'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+        ctx.font = '600 9px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(st.label, cx, cy + 0.5);
+        ctx.restore();
+      });
+
+      ctx.restore();
+      ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1;
+      ctx.strokeRect(PAD.left + 0.5, PAD.top + 0.5, pw - 1, ph - 1);
+
+      ctx.fillStyle = '#64748B'; ctx.font = '400 11px ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) ctx.fillText((i * 0.2).toFixed(1), toX(i * 0.2), PAD.top + ph + 8);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 5; i++) ctx.fillText((i * 0.2).toFixed(1), PAD.left - 8, toY(i * 0.2));
+      ctx.restore();
+
+      if (anim.active) requestAnimationFrame(drawCanvas);
+    }
+
+    // UI Sync
+    function renderSseChart() {
+      const el = document.getElementById('sse-chart-container');
+      const hist = state.history;
+      document.getElementById('sse-latest').textContent = hist.length ? '最新 ' + hist[hist.length - 1].sse.toFixed(3) : '未実行';
+      if (!hist.length) {
+        el.innerHTML = '<div style="height:126px;display:flex;align-items:center;justify-content:center;border:1px dashed #E2E8F0;border-radius:6px;background:#F8FAFC;font-size:12px;color:#64748B;text-align:center;padding:12px;">ステップを実行すると SSE の推移が表示されます</div>';
+        return;
+      }
+      const w = 340, h = 126, p = { l: 40, r: 14, t: 12, b: 22 }, pw = w - p.l - p.r, ph = h - p.t - p.b;
+      const maxI = Math.max(1, hist[hist.length - 1].iteration);
+      const vals = hist.map((x) => x.sse);
+      const yMax = Math.max(...vals, 0.001) * 1.08, yMin = Math.max(0, Math.min(...vals) * 0.85), ySpan = Math.max(yMax - yMin, 1e-4);
+      const gx = (it) => hist.length === 1 ? p.l + pw * 0.5 : p.l + ((it - hist[0].iteration) / Math.max(1, maxI - hist[0].iteration)) * pw;
+      const gy = (s) => p.t + (1 - (s - yMin) / ySpan) * ph;
+      const pts = hist.map((x) => gx(x.iteration).toFixed(1) + ',' + gy(x.sse).toFixed(1)).join(' ');
+      let svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:126px;display:block;">';
+      [0, 0.5, 1].forEach((r) => {
+        const y = p.t + r * ph, val = yMax - r * ySpan;
+        svg += '<line x1="' + p.l + '" x2="' + (p.l + pw) + '" y1="' + y + '" y2="' + y + '" stroke="#E2E8F0" />';
+        svg += '<text x="' + (p.l - 6) + '" y="' + (y + 3) + '" text-anchor="end" fill="#94A3B8" font-size="9.5" font-family="ui-monospace,monospace">' + val.toFixed(2) + '</text>';
+      });
+      if (hist.length > 1) svg += '<polyline fill="none" stroke="#2563EB" stroke-width="2" points="' + pts + '" />';
+      hist.forEach((x, i) => {
+        const last = i === hist.length - 1;
+        svg += '<circle cx="' + gx(x.iteration).toFixed(1) + '" cy="' + gy(x.sse).toFixed(1) + '" r="' + (last ? 3.8 : 2.4) + '" fill="' + (last ? '#2563EB' : '#FFF') + '" stroke="#2563EB" stroke-width="1.6" />';
+      });
+      svg += '<text x="' + p.l + '" y="' + (h - 5) + '" fill="#94A3B8" font-size="9.5" font-family="ui-monospace,monospace">反復 ' + hist[0].iteration + '</text>';
+      if (hist.length > 1) svg += '<text x="' + (p.l + pw) + '" y="' + (h - 5) + '" text-anchor="end" fill="#64748B" font-size="9.5" font-family="ui-monospace,monospace">反復 ' + hist[hist.length - 1].iteration + '</text>';
+      svg += '</svg>';
+      el.innerHTML = svg;
+    }
+
+    function renderElbowCharts() {
+      const res = state.elbowResults;
+      const sseWrap = document.getElementById('elbow-sse-chart');
+      const silWrap = document.getElementById('elbow-sil-chart');
+      if (!res.length) {
+        sseWrap.innerHTML = '<div style="padding:28px;text-align:center;font-size:12px;color:#64748B;">3点以上のデータが必要です</div>';
+        silWrap.innerHTML = '<div style="padding:28px;text-align:center;font-size:12px;color:#64748B;">3点以上のデータが必要です</div>';
+        document.getElementById('elbow-suggested').textContent = '';
+        document.getElementById('elbow-best-sil').textContent = '';
+        return;
+      }
+      document.getElementById('elbow-suggested').innerHTML = state.suggestedK ? 'エルボー候補: <strong style="color:#2563EB;">K = ' + state.suggestedK + '</strong>' : '';
+      const w = 440, h = 210, p = { l: 48, r: 18, t: 18, b: 32 }, pw = w - p.l - p.r, ph = h - p.t - p.b;
+      const maxSse = Math.max(...res.map((r) => r.sse), 0.001), maxK = res[res.length - 1].k;
+      const gx = (k) => p.l + ((k - 1) / Math.max(1, maxK - 1)) * pw;
+      const gy = (s) => p.t + (1 - s / (maxSse * 1.08)) * ph;
+
+      let s1 = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block;">';
+      [0, 0.25, 0.5, 0.75, 1].forEach((r) => {
+        const y = p.t + r * ph, val = (1 - r) * maxSse * 1.08;
+        s1 += '<line x1="' + p.l + '" x2="' + (p.l + pw) + '" y1="' + y + '" y2="' + y + '" stroke="#E2E8F0" />';
+        s1 += '<text x="' + (p.l - 8) + '" y="' + (y + 3) + '" text-anchor="end" fill="#94A3B8" font-size="10" font-family="ui-monospace,monospace">' + val.toFixed(1) + '</text>';
+      });
+      s1 += '<polyline fill="none" stroke="#0F172A" stroke-width="2" points="' + res.map((r) => gx(r.k).toFixed(1) + ',' + gy(r.sse).toFixed(1)).join(' ') + '" />';
+      res.forEach((r) => {
+        const cx = gx(r.k), cy = gy(r.sse), sel = r.k === state.k, sug = r.k === state.suggestedK;
+        s1 += '<g data-elbow-k="' + r.k + '" style="cursor:' + (r.k >= 2 ? 'pointer' : 'default') + ';">';
+        s1 += '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="transparent" />';
+        if (sel) s1 += '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="rgba(37,99,235,0.14)" stroke="#2563EB" stroke-width="1.5" />';
+        s1 += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (sel || sug ? 4.8 : 3.6) + '" fill="' + (sel ? '#2563EB' : sug ? '#EA580C' : '#FFF') + '" stroke="' + (sel ? '#2563EB' : sug ? '#EA580C' : '#0F172A') + '" stroke-width="2" />';
+        s1 += '<text x="' + cx + '" y="' + (h - 10) + '" text-anchor="middle" fill="' + (sel ? '#2563EB' : '#64748B') + '" font-size="11" font-family="ui-monospace,monospace">' + r.k + '</text></g>';
+      });
+      s1 += '</svg>';
+      sseWrap.innerHTML = s1;
+
+      const sils = res.filter((r) => r.silhouette !== null);
+      const best = sils.reduce((b, c) => (!b || c.silhouette > b.silhouette ? c : b), null);
+      document.getElementById('elbow-best-sil').innerHTML = best ? '最大値: <strong style="color:#059669;">K = ' + best.k + ' (' + best.silhouette.toFixed(2) + ')</strong>' : '';
+      let s2 = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block;">';
+      [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
+        const y = p.t + (1 - v) * ph;
+        s2 += '<line x1="' + p.l + '" x2="' + (p.l + pw) + '" y1="' + y + '" y2="' + y + '" stroke="#E2E8F0" />';
+        s2 += '<text x="' + (p.l - 8) + '" y="' + (y + 3) + '" text-anchor="end" fill="#94A3B8" font-size="10" font-family="ui-monospace,monospace">' + v.toFixed(2) + '</text>';
+      });
+      sils.forEach((r, idx) => {
+        const sc = Math.max(0, r.silhouette), slot = pw / Math.max(1, sils.length), bw = Math.min(34, slot * 0.54);
+        const bx = p.l + idx * slot + (slot - bw) / 2, bh = Math.max(2, sc * ph), by = p.t + ph - bh;
+        const sel = r.k === state.k, isBest = best && best.k === r.k;
+        s2 += '<g data-elbow-k="' + r.k + '" style="cursor:pointer;">';
+        s2 += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="3" fill="' + (sel ? '#2563EB' : isBest ? '#059669' : '#CBD5E1') + '" />';
+        s2 += '<text x="' + (bx + bw / 2) + '" y="' + (by - 6) + '" text-anchor="middle" fill="' + (sel ? '#2563EB' : '#64748B') + '" font-size="10" font-family="ui-monospace,monospace">' + r.silhouette.toFixed(2) + '</text>';
+        s2 += '<text x="' + (bx + bw / 2) + '" y="' + (h - 10) + '" text-anchor="middle" fill="' + (sel ? '#2563EB' : '#64748B') + '" font-size="11" font-family="ui-monospace,monospace">K=' + r.k + '</text></g>';
+      });
+      s2 += '</svg>';
+      silWrap.innerHTML = s2;
+
+      document.querySelectorAll('[data-elbow-k]').forEach((node) => {
+        node.addEventListener('click', () => {
+          const val = Number(node.getAttribute('data-elbow-k'));
+          if (val >= 2) {
+            state.k = val;
+            document.getElementById('slider-k').value = String(val);
+            resetClustering(state.points, false);
+            document.getElementById('simulation').scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+    }
+
+    function syncUI() {
+      document.getElementById('header-meta').textContent = 'N = ' + state.points.length + ' · K = ' + state.k + ' · ' + state.initMethod;
+      document.getElementById('val-k').textContent = state.k + ' クラスター';
+      document.getElementById('val-n').textContent = state.pointCount + ' 点';
+      document.getElementById('val-speed').textContent = state.speedMs + ' ms / step';
+      document.getElementById('empty-hint').classList.toggle('visible', state.points.length === 0);
+      document.getElementById('coord-readout').textContent = hoverCoord
+        ? 'x: ' + hoverCoord.x.toFixed(2) + ', y: ' + hoverCoord.y.toFixed(2)
+        : 'N = ' + state.points.length + ' · K = ' + state.centroids.length;
+
+      const pc = PHASE_COPY[state.phase];
+      document.getElementById('phase-label').textContent = pc.label;
+      document.getElementById('phase-desc').textContent = pc.desc;
+      document.getElementById('kpi-iter').textContent = String(state.iteration);
+      document.getElementById('kpi-sse').textContent = state.sse !== null ? state.sse.toFixed(3) : '—';
+      const sil = (state.phase === 'idle' || state.phase === 'initialized') ? null : computeSilhouette(state.points, state.centroids.length);
+      document.getElementById('kpi-sil').textContent = sil !== null ? sil.toFixed(3) : '—';
+      document.getElementById('kpi-reassigned').textContent = (state.phase === 'idle' || state.phase === 'initialized') ? '—' : String(state.reassigned);
+
+      const canStep = state.points.length > 0 && state.phase !== 'converged';
+      document.getElementById('btn-step').disabled = !canStep;
+      document.getElementById('btn-play').disabled = !canStep;
+      document.getElementById('btn-converge').disabled = !canStep;
+      document.getElementById('btn-play').textContent = state.isPlaying ? '一時停止' : '自動再生';
+      document.getElementById('btn-csv-export').disabled = state.points.length === 0;
+
+      // Table
+      const tbody = document.getElementById('cluster-table-body');
+      tbody.innerHTML = state.centroids.map((c, idx) => {
+        let count = 0, sse = 0;
+        for (const p of state.points) if (p.cluster === idx) { count++; sse += sqDist(p.x, p.y, c.x, c.y); }
+        const st = PALETTE[idx % PALETTE.length];
+        return '<tr><td style="font-weight:600;color:' + st.hex + ';">' + st.label + '</td><td>' + count + '</td><td>(' + c.x.toFixed(2) + ', ' + c.y.toFixed(2) + ')</td><td>' + sse.toFixed(3) + '</td></tr>';
+      }).join('');
+
+      // Active stage card
+      document.querySelectorAll('#steps-grid .step-card').forEach((card) => {
+        const phases = (card.getAttribute('data-phases') || '').split(',');
+        card.classList.toggle('active', phases.includes(state.phase));
+      });
+
+      // Presets & init highlight
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-preset') === state.preset));
+      const pMeta = PRESETS.find((x) => x.id === state.preset);
+      document.getElementById('preset-desc').textContent = pMeta ? pMeta.desc : '';
+      document.querySelectorAll('[data-init]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-init') === state.initMethod));
+
+      renderSseChart();
+      renderElbowCharts();
+      drawCanvas(performance.now());
+    }
+
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) { clearTimeout(state.playTimer); state.playTimer = null; }
+    }
+
+    function resetClustering(nextPoints, recomputeElbow) {
+      stopPlay();
+      state.points = nextPoints.map((p) => ({ ...p, cluster: -1 }));
+      state.centroids = initCentroids(state.points, state.k, state.initMethod);
+      displayCentroids = state.centroids.map((c) => ({ x: c.x, y: c.y }));
+      anim.active = false;
+      state.phase = state.points.length === 0 ? 'idle' : 'initialized';
+      state.iteration = 0; state.reassigned = 0; state.maxShift = 0; state.sse = null; state.history = [];
+      if (recomputeElbow) {
+        const e = runElbow(state.points);
+        state.elbowResults = e.results;
+        state.suggestedK = e.suggestedK;
+      }
+      syncUI();
+    }
+
+    function stepOnce() {
+      if (state.points.length === 0 || state.phase === 'converged') { stopPlay(); syncUI(); return; }
+      if (state.phase === 'idle' || state.centroids.length === 0) {
+        state.centroids = initCentroids(state.points, state.k, state.initMethod);
+        displayCentroids = state.centroids.map((c) => ({ x: c.x, y: c.y }));
+        state.phase = 'initialized';
+        syncUI();
+        return;
+      }
+      if (state.phase === 'initialized' || state.phase === 'updated') {
+        const a = assignPoints(state.points, state.centroids);
+        state.points = a.points; state.reassigned = a.reassigned; state.sse = a.sse;
+        if (state.iteration > 0 && a.reassigned === 0 && state.maxShift < 1e-4) {
+          state.phase = 'converged'; stopPlay();
+        } else {
+          state.phase = 'assigned';
+        }
+        syncUI();
+        return;
+      }
+      if (state.phase === 'assigned') {
+        const prevPos = displayCentroids.map((p) => ({ ...p }));
+        const u = updateCentroids(state.points, state.centroids);
+        state.centroids = u.centroids; state.maxShift = u.maxShift; state.sse = u.sse; state.iteration += 1;
+        state.history.push({ iteration: state.iteration, sse: u.sse, reassigned: state.reassigned, maxShift: u.maxShift });
+        if (u.maxShift < 1e-4 && state.reassigned === 0) {
+          state.phase = 'converged'; stopPlay();
+        } else {
+          state.phase = 'updated';
+        }
+        syncUI();
+        triggerCentroidAnim(prevPos, state.centroids);
+      }
+    }
+
+    function schedulePlay() {
+      if (!state.isPlaying) return;
+      if (state.phase === 'converged' || state.points.length === 0) { stopPlay(); syncUI(); return; }
+      state.playTimer = setTimeout(() => {
+        stepOnce();
+        if (state.isPlaying) schedulePlay();
+      }, state.speedMs);
+    }
+
+    function runToConvergence() {
+      if (state.points.length === 0) return;
+      stopPlay();
+      const prevPos = displayCentroids.map((p) => ({ ...p }));
+      if (state.centroids.length === 0) state.centroids = initCentroids(state.points, state.k, state.initMethod);
+      if (state.phase === 'assigned') {
+        const u = updateCentroids(state.points, state.centroids);
+        state.centroids = u.centroids; state.iteration += 1; state.maxShift = u.maxShift; state.sse = u.sse;
+        state.history.push({ iteration: state.iteration, sse: u.sse, reassigned: state.reassigned, maxShift: u.maxShift });
+      }
+      for (let i = 0; i < 80; i++) {
+        const a = assignPoints(state.points, state.centroids);
+        state.points = a.points; state.reassigned = a.reassigned; state.sse = a.sse;
+        if (state.iteration > 0 && a.reassigned === 0 && state.maxShift < 1e-4) break;
+        const u = updateCentroids(state.points, state.centroids);
+        state.centroids = u.centroids; state.iteration += 1; state.maxShift = u.maxShift; state.sse = u.sse;
+        state.history.push({ iteration: state.iteration, sse: u.sse, reassigned: state.reassigned, maxShift: u.maxShift });
+        if (u.maxShift < 1e-4 && state.reassigned === 0) break;
+      }
+      state.phase = 'converged';
+      syncUI();
+      triggerCentroidAnim(prevPos, state.centroids);
+    }
+
+    // Build Preset Buttons
+    const presetGrid = document.getElementById('preset-grid');
+    PRESETS.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.setAttribute('data-preset', p.id);
+      btn.textContent = p.label;
+      btn.addEventListener('click', () => {
+        state.preset = p.id;
+        resetClustering(generateDataset(p.id, state.pointCount), true);
+      });
+      presetGrid.appendChild(btn);
+    });
+
+    // Event Listeners
+    document.getElementById('btn-top-regen').addEventListener('click', () => {
+      resetClustering(generateDataset(state.preset, state.pointCount), true);
+    });
+    document.getElementById('btn-reseed').addEventListener('click', () => resetClustering(state.points, false));
+    document.getElementById('btn-step').addEventListener('click', stepOnce);
+    document.getElementById('btn-converge').addEventListener('click', runToConvergence);
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (state.isPlaying) { stopPlay(); syncUI(); }
+      else { state.isPlaying = true; syncUI(); schedulePlay(); }
+    });
+    document.getElementById('btn-elbow-recalc').addEventListener('click', () => {
+      const e = runElbow(state.points);
+      state.elbowResults = e.results; state.suggestedK = e.suggestedK;
+      renderElbowCharts();
+    });
+
+    document.getElementById('slider-k').addEventListener('input', (e) => {
+      state.k = Number(e.target.value);
+      resetClustering(state.points, false);
+    });
+    document.getElementById('slider-n').addEventListener('input', (e) => {
+      state.pointCount = Number(e.target.value);
+      if (state.preset !== 'empty') resetClustering(generateDataset(state.preset, state.pointCount), true);
+      else syncUI();
+    });
+    document.getElementById('slider-speed').addEventListener('input', (e) => {
+      state.speedMs = Number(e.target.value);
+      document.getElementById('val-speed').textContent = state.speedMs + ' ms / step';
+    });
+
+    document.querySelectorAll('[data-init]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.initMethod = b.getAttribute('data-init');
+        resetClustering(state.points, false);
+      });
+    });
+
+    document.querySelectorAll('[data-tool]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.tool = b.getAttribute('data-tool');
+        document.querySelectorAll('[data-tool]').forEach((x) => x.classList.toggle('active', x === b));
+      });
+    });
+
+    document.getElementById('chk-voronoi').addEventListener('change', (e) => { state.showVoronoi = e.target.checked; drawCanvas(performance.now()); });
+    document.getElementById('chk-links').addEventListener('change', (e) => { state.showLinks = e.target.checked; drawCanvas(performance.now()); });
+    document.getElementById('chk-trails').addEventListener('change', (e) => { state.showTrails = e.target.checked; drawCanvas(performance.now()); });
+    document.getElementById('chk-grid').addEventListener('change', (e) => { state.showGrid = e.target.checked; drawCanvas(performance.now()); });
+
+    // CSV Import / Export
+    function showFeedback(msg) {
+      document.getElementById('csv-feedback-text').textContent = msg;
+      document.getElementById('csv-feedback').classList.add('visible');
+    }
+    document.getElementById('csv-feedback-close').addEventListener('click', () => {
+      document.getElementById('csv-feedback').classList.remove('visible');
+    });
+    document.getElementById('btn-csv-export').addEventListener('click', () => {
+      if (!state.points.length) return;
+      const lines = ['id,x,y,cluster', ...state.points.map((p) => p.id + ',' + p.x.toFixed(5) + ',' + p.y.toFixed(5) + ',' + (p.cluster >= 0 ? 'C' + (p.cluster + 1) : 'unassigned'))];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'kmeans-k' + state.k + '-n' + state.points.length + '.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showFeedback(state.points.length + '点のデータをCSV出力しました');
+    });
+    document.getElementById('btn-csv-import').addEventListener('click', () => document.getElementById('csv-file-input').click());
+    document.getElementById('csv-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const raw = [];
+        text.split(/\r?\n/).forEach((line) => {
+          const parts = line.trim().split(/[,\t;]+/).map((s) => s.trim());
+          if (parts.length < 2) return;
+          let x = Number(parts[0]), y = Number(parts[1]);
+          if (parts.length >= 3 && Number.isInteger(Number(parts[0])) && Number.isFinite(Number(parts[1])) && Number.isFinite(Number(parts[2]))) {
+            x = Number(parts[1]); y = Number(parts[2]);
+          }
+          if (Number.isFinite(x) && Number.isFinite(y)) raw.push({ x, y });
+        });
+        if (raw.length < 2) { showFeedback('有効な2次元数値列（x, y）が見つかりませんでした。'); return; }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        raw.forEach((r) => { minX = Math.min(minX, r.x); maxX = Math.max(maxX, r.x); minY = Math.min(minY, r.y); maxY = Math.max(maxY, r.y); });
+        const sx = maxX - minX, sy = maxY - minY;
+        const norm = minX >= 0 && maxX <= 1 && minY >= 0 && maxY <= 1 && (sx > 0.1 || sy > 0.1);
+        const pts = raw.slice(0, 600).map((r, i) => ({
+          id: i + 1,
+          x: norm ? clamp01(r.x, 0.02) : (sx > 1e-9 ? 0.08 + ((r.x - minX) / sx) * 0.84 : 0.5),
+          y: norm ? clamp01(r.y, 0.02) : (sy > 1e-9 ? 0.08 + ((r.y - minY) / sy) * 0.84 : 0.5),
+          cluster: -1,
+        }));
+        state.preset = 'empty';
+        resetClustering(pts, true);
+        showFeedback('ローカルCSVから ' + pts.length + ' 点を読み込みました');
+      };
+      reader.readAsText(file);
+    });
+
+    // Canvas Pointer Interactions
+    function getPointerData(e) {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      const { w: pw, h: ph } = plotRect();
+      const rawX = (px - PAD.left) / pw, rawY = 1 - (py - PAD.top) / ph;
+      return { px, py, rawX, rawY, x: clamp01(rawX, 0.015), y: clamp01(rawY, 0.015) };
+    }
+    function findCentroid(px, py, thresh) {
+      let best = null, bestD = thresh;
+      state.centroids.forEach((c) => {
+        const d = Math.hypot(px - toX(c.x), py - toY(c.y));
+        if (d < bestD) { bestD = d; best = c.id; }
+      });
+      return best;
+    }
+    function moveCentroidLive(id, x, y) {
+      stopPlay();
+      state.centroids = state.centroids.map((c) => c.id === id ? { ...c, x, y, history: [{ x, y }] } : c);
+      displayCentroids = state.centroids.map((c) => ({ x: c.x, y: c.y }));
+      if (state.points.length) {
+        const a = assignPoints(state.points, state.centroids);
+        state.points = a.points; state.sse = a.sse; state.reassigned = a.reassigned;
+      }
+      state.phase = 'assigned';
+      syncUI();
+    }
+    function addPointAt(x, y) {
+      stopPlay();
+      let cluster = -1;
+      if (state.phase !== 'idle' && state.phase !== 'initialized' && state.centroids.length) {
+        let bestD = Infinity;
+        state.centroids.forEach((c, i) => { const d = sqDist(x, y, c.x, c.y); if (d < bestD) { bestD = d; cluster = i; } });
+      }
+      state.points.push({ id: state.nextId++, x, y, cluster });
+      if (state.phase === 'converged') state.phase = 'assigned';
+      else if (state.phase === 'idle') state.phase = 'initialized';
+      syncUI();
+    }
+    function eraseNear(x, y) {
+      stopPlay();
+      const r2 = 0.045 * 0.045;
+      state.points = state.points.filter((p) => sqDist(p.x, p.y, x, y) > r2);
+      if (state.phase === 'converged') state.phase = 'assigned';
+      syncUI();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const d = getPointerData(e);
+      canvas.setPointerCapture(e.pointerId);
+      isPointerDown = true;
+      const hit = findCentroid(d.px, d.py, state.tool === 'move' ? 30 : 18);
+      if (hit !== null && state.tool !== 'erase') { draggingCentroidId = hit; moveCentroidLive(hit, d.x, d.y); return; }
+      if (state.tool === 'move' && state.centroids.length) {
+        let near = state.centroids[0].id, nd = Infinity;
+        state.centroids.forEach((c) => { const dist = Math.hypot(c.x - d.x, c.y - d.y); if (dist < nd) { nd = dist; near = c.id; } });
+        draggingCentroidId = near; moveCentroidLive(near, d.x, d.y); return;
+      }
+      if (state.tool === 'add' && d.rawX >= 0 && d.rawX <= 1 && d.rawY >= 0 && d.rawY <= 1) {
+        addPointAt(d.x, d.y); lastSpray = { x: d.x, y: d.y, t: performance.now() };
+      } else if (state.tool === 'erase') {
+        eraseNear(d.x, d.y);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const d = getPointerData(e);
+      hoverCoord = (d.rawX >= 0 && d.rawX <= 1 && d.rawY >= 0 && d.rawY <= 1) ? { x: d.x, y: d.y } : null;
+      document.getElementById('coord-readout').textContent = hoverCoord
+        ? 'x: ' + hoverCoord.x.toFixed(2) + ', y: ' + hoverCoord.y.toFixed(2)
+        : 'N = ' + state.points.length + ' · K = ' + state.centroids.length;
+
+      if (draggingCentroidId !== null) { moveCentroidLive(draggingCentroidId, d.x, d.y); return; }
+      const hit = findCentroid(d.px, d.py, state.tool === 'move' ? 28 : 18);
+      if (hit !== hoveredCentroidId) { hoveredCentroidId = hit; drawCanvas(performance.now()); }
+      canvas.style.cursor = hit !== null && state.tool !== 'erase' ? 'grab' : state.tool === 'add' ? 'crosshair' : state.tool === 'erase' ? 'cell' : 'move';
+
+      if (!isPointerDown) return;
+      if (state.tool === 'add' && d.rawX >= 0 && d.rawX <= 1 && d.rawY >= 0 && d.rawY <= 1) {
+        const now = performance.now();
+        if (!lastSpray || Math.hypot(d.x - lastSpray.x, d.y - lastSpray.y) > 0.025 || now - lastSpray.t > 90) {
+          addPointAt(clamp01(d.x + (Math.random() - 0.5) * 0.015, 0.02), clamp01(d.y + (Math.random() - 0.5) * 0.015, 0.02));
+          lastSpray = { x: d.x, y: d.y, t: now };
+        }
+      } else if (state.tool === 'erase') {
+        eraseNear(d.x, d.y);
+      }
+    });
+
+    function endPointer(e) {
+      isPointerDown = false; lastSpray = null;
+      if (draggingCentroidId !== null) { draggingCentroidId = null; drawCanvas(performance.now()); }
+      if (e && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('pointerleave', () => { hoverCoord = null; hoveredCentroidId = null; isPointerDown = false; drawCanvas(performance.now()); });
+
+    // ResizeObserver
+    function updateCanvasSize() {
+      const r = wrap.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        canvasSize = { w: Math.round(r.width), h: Math.round(r.height) };
+        drawCanvas(performance.now());
+      }
+    }
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateCanvasSize).observe(wrap);
+    window.addEventListener('resize', updateCanvasSize);
+
+    // Bootstrap initial state
+    document.getElementById('slider-k').value = String(state.k);
+    document.getElementById('slider-n').value = String(state.pointCount);
+    const initialPts = (INITIAL_BOOTSTRAP.points && INITIAL_BOOTSTRAP.points.length)
+      ? INITIAL_BOOTSTRAP.points
+      : generateDataset(state.preset, state.pointCount);
+    updateCanvasSize();
+    resetClustering(initialPts, true);
+  })();
+  </script>
+</body>
+</html>
